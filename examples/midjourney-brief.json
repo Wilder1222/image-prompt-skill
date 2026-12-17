@@ -111,7 +111,7 @@
     }
   ],
   "target": {
-    "profile": "midjourney-8.2",
+    "profile": "midjourney-9",
     "surface": "web",
     "settings": {
       "aspect_ratio": "3:4",

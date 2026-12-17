@@ -44,14 +44,14 @@ export function compileMidjourneyPrompt(compiled,target,profile,settings,negativ
     const {reference_id:id,role} = binding, ref = inputs.get(id), key = `${id}:${role}`;
     if (!ref || !['image','style','edit','omni'].includes(role) || seen.has(key)) throw new Error('MJ 参考缺失、角色未知或重复；只能绑定 generation_input: true 的参考');
     seen.add(key);
-    if (role === 'edit' && !['8.1','8.2'].includes(profile.model)) throw new Error('edit 参考仅支持 V8.1/V8.2；V7 使用单图 omni');
-    if (role === 'omni' && profile.model !== '7') throw new Error('omni 参考仅支持显式 V7；V8.X 使用 edit');
+    if (role === 'edit' && profile.model === '7') throw new Error('edit 参考仅支持 V8.1/V8.2/V9；V7 使用单图 omni');
+    if (role === 'omni' && profile.model !== '7') throw new Error('omni 参考仅支持显式 V7；V8.X/V9 使用 edit');
     if (binding.attachment_confirmed !== undefined && typeof binding.attachment_confirmed !== 'boolean') throw new Error('attachment_confirmed 必须是布尔值，仅记录用户已手动挂图的事实');
     if (binding.weight !== undefined && (surface !== 'discord' || role !== 'style' || typeof binding.weight !== 'number' || !Number.isFinite(binding.weight) || binding.weight <= 0))
       throw new Error('单图 weight 仅支持 Discord style 参考的有限正数，不是身份强度');
     const explicitUrl = binding.url !== undefined ? imageUrl(binding.url) : undefined;
     const sourceUrl = explicitUrl ?? (/^https?:/i.test(ref.source) ? imageUrl(ref.source) : null);
-    const attachment = {image:'Image Prompt',style:'Style Reference',edit:'Attach to prompt',omni:'Omni Reference'}[role];
+    const attachment = {image:'Use for inspiration',style:'Style Reference',edit:'Edit with prompt',omni:'Omni Reference'}[role];
     const ready = surface === 'web' ? binding.attachment_confirmed === true : sourceUrl !== null;
     if (!ready) blockers.push(`${id}/${role}：${surface === 'web' ? `请手动上传或选择原图并放入 ${attachment}，确认后重新编译` : '缺少真实图片直链；请用户手动上传后提供 URL，不能伪造'}`);
     manifest.push({reference_id:id,role,source:ref.source,url:sourceUrl,web_attachment:attachment,
@@ -75,13 +75,20 @@ export function compileMidjourneyPrompt(compiled,target,profile,settings,negativ
   if ((settings.style_weight !== undefined || settings.style_version !== undefined) && !refs('style').length && !styles.length)
     throw new Error('style_weight/style_version 需要 style 参考或显式 style_reference 代码；不控制 Moodboards');
   if (styles.length && settings.style_version !== undefined && ![4,6].includes(settings.style_version)) throw new Error('V7 style 代码/random 只支持 sv 4 或 6');
-  if (settings.draft && ['8.1','8.2'].includes(profile.model)) {
-    if (surface === 'discord') throw new Error('V8.1/V8.2 Draft 仅网页支持，Discord 不支持');
-    warnings.push('Draft 专页与 Version 兼容表冲突：依专页仅允许网页；每条产生 24 张低分辨率图。默认不启用。');
+  if (settings.draft && profile.model !== '7') {
+    if (surface === 'discord') throw new Error('V8.X/V9 Draft 仅网页支持，Discord 不支持');
+    if (settings.resolution) throw new Error('分辨率冲突：Draft、SD、HD 只能选择一项');
+    warnings.push('网页 Draft 每条生成 24 张低分辨率图，选定构图后再生成 SD 或 HD。');
   }
+  if (profile.prompt_char_limit && Array.from(compiled.prompt).length > profile.prompt_char_limit)
+    warnings.push(`正文超过 ${profile.prompt_char_limit} 字符，MJ 可能缩写或改写。请优先保留主体关系和引号内原文，离线编译保留全文。`);
+  if (profile.model === '9' && refs('edit').length)
+    warnings.push('V9 编辑由 V8.2 Edit Model 处理，需复核人物与细节。');
+  if (profile.model !== '7' && compiled.output_resolution)
+    warnings.push('正文中的 4K 是交付目标。请从 SD 或 HD 成图手动选择 4K Upscale，再检查下载文件的实际像素。');
   if (settings.resolution === 'hd' && settings.aspect_ratio) {
     const [w,h] = settings.aspect_ratio.split(':').map(Number);
-    if (Math.max(w/h,h/w) > 4) throw new Error('V8.X HD 比例上限为 4:1（含竖幅）');
+    if (Math.max(w/h,h/w) > 4) throw new Error('V8.X/V9 HD 比例上限为 4:1（含竖幅）');
   }
   if (settings.resolution === 'hd' && refs('edit').length && !settings.aspect_ratio)
     blockers.push('HD + Edit 未显式 ar：首图比例未知，请确认不超 4:1 或显式设置比例');
@@ -96,7 +103,8 @@ export function compileMidjourneyPrompt(compiled,target,profile,settings,negativ
     if (settings[key] !== undefined) flags.push(`--${flag} ${settings[key]}`);
   if (settings.raw) flags.push('--raw');
   if (settings.resolution) flags.push(`--${settings.resolution}`);
-  if (settings.tile) flags.push('--tile');
+  if (settings.thinking) flags.push('--thinking');
+  if (settings.tile) flags.push(settings.tile === true ? '--tile' : `--tile ${settings.tile}`);
   if (settings.draft) flags.push('--draft');
   if (settings.personalization) flags.push(settings.personalization === true ? '--p' : `--p ${settings.personalization}`);
   if (surface === 'discord') for (const [role,flag] of [['edit','edit'],['omni','oref']]) {

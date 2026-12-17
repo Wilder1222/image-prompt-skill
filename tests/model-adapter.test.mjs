@@ -74,7 +74,7 @@ test('native request shapes keep settings out of prose and use the selected vers
 });
 
 test('Midjourney renders a complete native command separately and blocks parameter injection',()=>{
-  for(const version of ['7','8.2']){
+  for(const version of ['7','8.2','9']){
     const result=build(`midjourney-${version}`,{aspect_ratio:'3:4',seed:0,stylize:100,raw:true},'人物');
     const r=result.model_execution.request;
     assert.equal(r.parameter_suffix,`--v ${version} --ar 3:4 --seed 0 --stylize 100 --raw --no 人物`);

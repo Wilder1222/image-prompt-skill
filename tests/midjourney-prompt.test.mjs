@@ -13,25 +13,25 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 // Syntax-only synthetic fixtures. These URLs are never fetched or offered as real references.
 const image='https://cdn.discordapp.com/attachments/1/2/synthetic-test.png?ex=fixture&hm=a%2Bb';
 const compiled=(refs=[])=>({prompt:'雨夜书店，招牌上写着"夜读"。',prompt_sha256:promptHash('雨夜书店，招牌上写着"夜读"。'),reference_inputs:refs});
-const plan=(settings={},extra={},refs=[],profile='midjourney-8.2')=>adaptModelPrompt(compiled(refs),{profile,settings,...extra});
+const plan=(settings={},extra={},refs=[],profile='midjourney-9')=>adaptModelPrompt(compiled(refs),{profile,settings,...extra});
 const binding=(role,extra={})=>({reference_id:'R',role,...extra});
 const local=[{id:'R',source:'portrait.png'}];
 const remote=[{id:'R',source:image}];
 const fixture=()=>JSON.parse(fs.readFileSync(new URL('../examples/text-to-image-brief.json',import.meta.url),'utf8'));
 
 test('explicit model choices pin versions and never migrate unsupported versions or Niji silently',()=>{
-  for(const version of ['7','8.1','8.2'])assert.match(plan({}, {}, [],`midjourney-${version}`).request.parameters,new RegExp(`^--v ${version}`));
+  for(const version of ['7','8.1','8.2','9'])assert.match(plan({}, {}, [],`midjourney-${version}`).request.parameters,new RegExp(`^--v ${version}`));
   assert.throws(()=>plan({}, {}, [],'midjourney-8.0'),/停用/);
-  for(const version of ['midjourney','midjourney-8','midjourney-9','niji-7'])assert.throws(()=>plan({}, {}, [],version),/未知模型/);
-  assert.equal(listModelProfiles().profiles['midjourney-8.2'].verified_on,'2026-10-19');
+  for(const version of ['midjourney','midjourney-8','midjourney-10','niji-7'])assert.throws(()=>plan({}, {}, [],version),/未知模型/);
+  assert.equal(listModelProfiles().profiles['midjourney-8.2'].verified_on,'2026-12-17');
   assert.equal(listModelProfiles().profiles['gpt-image-1.5'].verified_on,undefined);
-  assert.equal(plan().documentation_verified_on,'2026-10-19');
+  assert.equal(plan().documentation_verified_on,'2026-12-17');
 });
 
 test('native text preserves Chinese visible lettering and adds no costly or account switches by default',()=>{
   const p=plan(),r=p.request;
   assert.equal(r.prompt,compiled().prompt);assert.equal(r.native_prompt,r.prompt);
-  assert.equal(r.submission_text,`${r.prompt}\n--v 8.2`);
+  assert.equal(r.submission_text,`${r.prompt}\n--v 9`);
   assert.equal(r.ready_to_submit,true);assert.equal(r.surface,'web');
   assert.doesNotMatch(r.submission_text,/--(?:p|hd|repeat|draft|fast|turbo|stealth|public)\b|\/imagine/);
   assert.equal(p.evidence.image_generated,false);assert.ok(verifyModelPlan(p));
@@ -52,22 +52,22 @@ test('core ranges, integer seed, aspect ratios and aliases reject conflicts and 
   for(const key of ['__proto__','constructor','toString'])assert.throws(()=>plan(JSON.parse(`{"${key}":1}`)),/不支持设置/);
 });
 
-test('V8 rejects legacy flags and unknown strengths; V7 quality is explicit without q3 cost upgrade',()=>{
-  for(const key of ['q','ow','sv','iw','turbo','cref','cw','ew','v','niji','repeat','fast','relax','stealth','public'])assert.throws(()=>plan({[key]:1}),/不支持设置/);
+test('V9 rejects legacy flags and unknown strengths; V7 quality is explicit without q3 cost upgrade',()=>{
+  for(const key of ['q','ow','sv','turbo','cref','cw','ew','v','niji','repeat','fast','relax','stealth','public'])assert.throws(()=>plan({[key]:1}),/不支持设置/);
   for(const q of [1,2,4])assert.match(plan({q},{},[],'midjourney-7').request.parameters,new RegExp(`--q ${q}`));
   assert.throws(()=>plan({q:3},{},[],'midjourney-7'),/不受支持/);
   assert.throws(()=>plan({hd:true},{},[],'midjourney-7'),/不支持设置/);
-  for(const version of ['8.1','8.2']){
+  for(const version of ['8.1','8.2','9']){
     assert.doesNotThrow(()=>plan({hd:true,ar:'4:1'},{},[],`midjourney-${version}`));
     assert.throws(()=>plan({hd:true,ar:'1:5'},{},[],`midjourney-${version}`),/HD 比例上限/);
     assert.doesNotThrow(()=>plan({sd:true,ar:'14:1'},{},[],`midjourney-${version}`));
   }
 });
 
-test('Draft conflict follows dedicated docs: V8 web only, opt-in and with warning',()=>{
-  for(const version of ['8.1','8.2']){
+test('V8/V9 Draft web only, opt-in and with warning',()=>{
+  for(const version of ['8.1','8.2','9']){
     const r=plan({draft:true},{surface:'web'},[],`midjourney-${version}`).request;
-    assert.match(r.parameters,/--draft/);assert.ok(r.warnings.some(w=>/24/.test(w)&&/冲突/.test(w)));
+    assert.match(r.parameters,/--draft/);assert.ok(r.warnings.some(w=>/24/.test(w)));
     assert.throws(()=>plan({draft:true},{surface:'discord'},[],`midjourney-${version}`),/仅网页/);
   }
   assert.match(plan({draft:true},{surface:'discord'},[],'midjourney-7').request.parameters,/--draft/);
@@ -77,7 +77,7 @@ test('Draft conflict follows dedicated docs: V8 web only, opt-in and with warnin
 test('web attachments keep paths out of native text and remain pending until manually confirmed',()=>{
   const p=plan({}, {references:[binding('edit')]},local),r=p.request;
   assert.equal(p.status,'manual_input_required');assert.equal(r.ready_to_submit,false);
-  assert.equal(r.reference_manifest[0].web_attachment,'Attach to prompt');
+  assert.equal(r.reference_manifest[0].web_attachment,'Edit with prompt');
   assert.doesNotMatch(r.submission_text,/portrait\.png|--edit|https:/);
   assert.match(r.blockers.join(),/手动/);
   assert.equal(plan({}, {references:[binding('edit',{attachment_confirmed:true})]},local).request.ready_to_submit,true);
@@ -138,7 +138,7 @@ test('V7 Omni is one image with bounded weight and blocks quality4/draft',()=>{
 });
 
 test('image/style weights require matching refs; style codes do not enable text multi-prompts',()=>{
-  for(const version of ['7','8.1']){
+  for(const version of ['7','8.1','8.2','9']){
     for(const iw of [0,3])assert.doesNotThrow(()=>plan({iw},{references:[binding('image')]},local,`midjourney-${version}`));
     for(const iw of [-1,3.1])assert.throws(()=>plan({iw},{references:[binding('image')]},local,`midjourney-${version}`),/不受支持/);
     assert.throws(()=>plan({iw:1},{},[],`midjourney-${version}`),/需要 image/);
@@ -190,4 +190,29 @@ test('native CLI yields complete copyable MJ text only when manual inputs are re
   input.references=[{id:'R',source:'reference.png',inspected:true,generation_input:true,authority:['background'],facts:[{id:'F',channel:'background',visibility:'visible',text:'测试声明。'}]}];
   input.target={profile:'midjourney-8.2',references:[binding('edit')]};fs.writeFileSync(file,JSON.stringify(input));
   assert.notEqual(run('native').status,0);assert.equal(run('json').status,0);
+});
+
+test('V9 thinking and directional tiles are opt-in and version gated',()=>{
+  for(const tile of [true,'x','y']){
+    const r=plan({thinking:true,tile}).request;
+    assert.equal(r.parameters,'--v 9 --thinking --tile'+(tile===true?'':' '+tile));
+    assert.throws(()=>plan({tile},{references:[binding('edit')]},local),/不兼容 tile/);
+  }
+  assert.equal(plan({thinking:false,tile:false}).request.parameters,'--v 9');
+  for(const settings of [{thinking:1},{tile:'xy'},{tile:'x --p'},{resolution:'4k'},{draft:true,hd:true},{draft:true,sd:true}])
+    assert.throws(()=>plan(settings),/不受支持|冲突/);
+  for(const version of ['7','8.1','8.2'])
+    for(const settings of [{thinking:true},{tile:'y'}])
+      assert.throws(()=>plan(settings,{},[],`midjourney-${version}`),/不支持设置|不受支持/);
+});
+
+test('prompt limits warn without rewriting or counting parameters',()=>{
+  for(const [profile,limit] of [['midjourney-9',4096],['midjourney-8.2',1024]]){
+    for(const extra of [0,1]){
+      const prompt='山'.repeat(limit+extra);
+      const r=adaptModelPrompt({...compiled(),prompt,prompt_sha256:promptHash(prompt)},{profile}).request;
+      assert.equal(r.warnings.some(w=>w.includes(String(limit))),extra===1);
+      assert.equal(r.native_prompt,prompt);
+    }
+  }
 });

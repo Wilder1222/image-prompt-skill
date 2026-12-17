@@ -2,7 +2,7 @@
 
 本页只展示文本编译，没有生成 MJ 图片。参数依据与冲突记录见 [MJ 指南](../references/providers/midjourney.md)。用户手动核对账号界面与当前设置后提交。
 
-## V8.2 纯文生图：可直接复制
+## V9 纯文生图：可直接复制
 
 由 [示例 brief](midjourney-brief.json) 运行下列命令，网页与 Discord 均可使用完整输出；Discord 用户自行选择 `/imagine` 并粘贴至 prompt 字段，命令名不放入正文。
 
@@ -22,12 +22,15 @@ node scripts/iteration-director.mjs prompt-build --input examples/midjourney-bri
 
 【空间与成片完成度】
 门窗墙体与台阶连接自然，门内入口可通行，书架尺度连贯。湿石面和小水洼各有质感，暖窗光仅映在开口附近；水彩色层塑造空间结构。
---v 8.2 --ar 3:4 --stylize 100 --raw --no 人物, 水印
+
+【输出分辨率】
+4K 像素分辨率，保持当前画幅比例，成图长边至少 3840 像素。
+--v 9 --ar 3:4 --stylize 100 --raw --no 人物, 水印
 ```
 
 `ready_to_submit: true` 只表示这份无参考文本已通过本地编译，不证明汉字或画面效果已经实现。`--format text` 继续只输出同一分类正文，不附参数。
 
-## V8.2 网页参考图：正文与挂图分离
+## V9 网页参考图：正文与挂图分离
 
 用户实际提供并经代理查看一张要编辑的书店图后，可按当前指令整理如下正文：
 
@@ -36,22 +39,40 @@ node scripts/iteration-director.mjs prompt-build --input examples/midjourney-bri
 将青绿色木门改为深蓝色木门，保留原有门框结构、门的开合角度和木纹。
 【保持范围】
 沿用参考图的取景、门楣招牌文字、窗内书架、墙面、台阶、湿石板与暖黄色窗光。
---v 8.2 --ar 3:4 --raw
+--v 9 --ar 3:4 --raw
 ```
 
-手动附件清单：将该用户原图放入 **Attach to prompt**。不往文本里塞本地文件名或编造 URL。尚未挂图时编译状态是 `manual_input_required`，`ready_to_submit: false`；代理保留正文与附件说明，只有用户实际完成并确认挂图后才记录 `attachment_confirmed: true` 并重新冻结。这里的保持范围是编辑目标，未验证成图是否达到。
+手动附件清单：将该用户原图放入 **Edit with prompt**。不往文本里塞本地文件名或编造 URL。尚未挂图时编译状态是 `manual_input_required`，`ready_to_submit: false`；代理保留正文与附件说明，只有用户实际完成并确认挂图后才记录 `attachment_confirmed: true` 并重新冻结。这里的保持范围是编辑目标，未验证成图是否达到。
 
 ## Discord 缺少图片直链：明确待补
 
 同一张本地图用于 Discord 时，只有本地路径或 Library ID 不足以输出完整参考语法。用户需要手动上传并提供实际图片 URL；在此之前返回 `ready_to_submit: false`、缺 URL 的原因和既有正文，不生成假地址，也不声称已经带图。完整 URL 收到后，由编译器在末尾加入 `--edit` 与该原始直链，保留合法签名 query；正文仍在所有参数之前。
 
-若明确使用 V7，平台角色改为单图 Omni Reference，编译器输出 `--v 7` 与 `--oref`，不把 V8 Edit 参数搬过去；`--ow` 是可选 V7 参数，不是 V8 的编辑强度。
+若明确使用 V7，平台角色改为单图 Omni Reference，编译器输出 `--v 7` 与 `--oref`，不把 V9 Edit 参数搬过去；`--ow` 是可选 V7 参数，不是 V9 的编辑强度。
 
 ## 显式请求 Draft
 
 ```text
 雨后傍晚的小书店，青绿色木门与暖黄色窗光，安静的空巷，水彩插画。
---v 8.2 --ar 3:4 --draft
+--v 9 --ar 3:4 --draft
 ```
 
-这份 Draft 例子仅供网页手动使用，按 Draft 专页每条生成 24 张低分辨率图；编译器记录它与 Version 兼容表的冲突。相同 V8 Draft 请求指定 Discord 时会被拒绝。正常输出不默认加入 Draft。
+网页 Draft 一次探索 24 张小图，不能与 SD 或 HD 同时指定。需要交付 4K 时，先选定构图生成 SD 或 HD，再手动放大并检查像素。
+
+## V9 双招牌与空间关系
+
+指定 `{"thinking":true,"ar":"3:2"}`，核验两处文字有无互换。
+
+```text
+雨夜书店正立面，门楣横匾写"雨巷书店"，入口右侧独立的小黑板写"夜读"。一辆自行车停在左窗下，两块招牌都完整可见。暖色水彩。
+--v 9 --ar 3:2 --thinking
+```
+
+## V9 横向连续边饰
+
+指定 `{"tile":"x","ar":"4:1"}`，横向拼接两份检查左右接缝。纵向边饰改用 `"y"`，双向图案用 true。
+
+```text
+靛蓝底白色卷草纹横向织带，枝蔓从左缘延伸至右缘，上下各一道完整的金线锁边。
+--v 9 --ar 4:1 --tile x
+```

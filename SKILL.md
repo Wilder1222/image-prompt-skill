@@ -28,7 +28,7 @@ description: 将文字描述与可选参考图转为任务专属的中文分类�
 | 商品、包装与广告 | [产品设计与保持](references/routes/product-design.md) |
 | 准确汉字、招牌与排版 | [文字与排版](references/routes/text-layout.md) |
 | 用户视觉偏好与满意/否定反馈 | [分类偏好库](references/routes/visual-preference-library.md)、[用户审美标杆](references/routes/user-aesthetic-benchmarks.md) |
-| 指定模型、执行设置与冻结记录 | [模型指南](references/providers/text-to-image-models.md)、[执行契约](references/routes/production-execution.md)；Midjourney 同时读 [MJ 专项](references/providers/midjourney.md) |
+| 指定模型、执行设置与冻结记录 | [模型指南](references/providers/text-to-image-models.md)、[执行契约](references/routes/production-execution.md)；Midjourney 同时读 [MJ 专项](references/providers/midjourney.md)，未指定版本时用 `midjourney-9`，保留明确指定的版本 |
 | 长正文、冲突、重复、捏脸叠加与修订 | [提示词质量审查](references/routes/prompt-quality-review.md) |
 | 旧 CLI、兼容资产预设 | [资产素材工作流](references/routes/asset-master-workflow.md)，其结果为 `scaffold_only` |
 

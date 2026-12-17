@@ -1,6 +1,6 @@
 # 文生图模型适配
 
-核对日期：通用目录 2026-10-04；Midjourney 单独更新至 2026-10-19，以各档案 `verified_on` 为准。机器可读权威为 [模型目录](../../resources/image_model_catalog.json)，脚本为 [适配器](../../scripts/model-adapter.mjs)。下列是明确版本与入口的提示词和请求编译支持，未做供应商联网生成或跨模型画质验证。账号可用性、接口变化和实际出图效果需在执行时检查。
+核对日期：通用目录 2026-10-04；Midjourney 单独更新至 2026-12-17，以各档案 `verified_on` 为准。机器可读权威为 [模型目录](../../resources/image_model_catalog.json)，脚本为 [适配器](../../scripts/model-adapter.mjs)。下列是明确版本与入口的提示词和请求编译支持，未做供应商联网生成或跨模型画质验证。账号可用性、接口变化和实际出图效果需在执行时检查。
 
 ## 选择与编写
 
@@ -14,7 +14,7 @@
 | `gpt-image-2.5-sunburst`、`gpt-image-2.5-flare` | OpenAI Images；另有扩展质量档位及背景设置 | 文字内容、空间布局与材料分别写清；质量不自动升档 |
 | `gemini-3.1-flash-image` | Gemini Interactions REST；比例、分辨率 | 先定义画面文字再描述布局，显式描述对象关系；不混入其他 SDK 命名 |
 | `flux-2-pro` | BFL `/v1/flux-2-pro`；宽、高 | 正向陈述目标，无独立负面字段；不沿用 SD 权重表达 |
-| `midjourney-8.2`、`midjourney-8.1`、显式 `midjourney-7` | 手动粘贴正文、原生参数、网页附件角色与 Discord URL 参考语法 | 按 [MJ 专项](midjourney.md) 核对版本、范围与冲突；无 sender、不自动操作平台；V8.0 已不可用 |
+| `midjourney-9`、`midjourney-8.2`、`midjourney-8.1`、显式 `midjourney-7` | 手动粘贴正文、原生参数、网页附件角色与 Discord URL 参考语法 | 按 [MJ 专项](midjourney.md) 核对版本、范围与冲突；无 sender、不自动操作平台；V8.0 已不可用 |
 | `seedream-4.5` | 火山方舟 Images；2K、4K，单张生成 | 中文写清数量、位置、动作和文字，删除重复但不删必要约束 |
 | `sdxl-1.0` | Diffusers SDXL；尺寸、步数、引导强度、负面、种子 | 优先关键主体，实际 tokenizer 检查长文本；不用字符数代替 token 数 |
 | `sd-3.5-large` | Diffusers SD3；尺寸、步数、引导强度、负面、种子 | 完整空间关系；不移植 Turbo 或 LoRA 的步数建议 |
@@ -33,9 +33,9 @@
 
 Diffusers 原生管线不解析网页前端的 `(词:权重)` 或 LoRA 命令为通用参数。Qwen 的 `true_cfg_scale` 与 SD 的 `guidance_scale` 不互换。种子放在 `runtime.generator_seed`，执行方需构造 `torch.Generator(...).manual_seed(...)`，不能将其作为 `pipe(seed=...)` 传入。运行时还需安装相应库、加载模型并核对硬件；本脚本不做这些操作。
 
-Midjourney 的 `request.prompt` 是同一中文正文，`native_prompt` 包含所选界面的原生正文（Discord Image URL 前置），`parameter_suffix` 保存原生参数，`submission_text` 是供用户手动粘贴的完整文本。`--format text` 保持只给正文；`--format native` 给已就绪 MJ 的完整文本，JSON 同时给附件清单、警告和 `ready_to_submit`。版本由档案锁定，不能在正文、负面词或设置中另塞 `--v`、`--oref` 等。V8.1/V8.2 Edit Model 与 V7 Omni Reference 独立校验，详见 [MJ 专项](midjourney.md)。
+Midjourney 的 `request.prompt` 是同一中文正文，`native_prompt` 包含所选界面的原生正文（Discord Image URL 前置），`parameter_suffix` 保存原生参数，`submission_text` 是供用户手动粘贴的完整文本。`--format text` 保持只给正文；`--format native` 给已就绪 MJ 的完整文本，JSON 同时给附件清单、警告和 `ready_to_submit`。版本由档案锁定，不能在正文、负面词或设置中另塞 `--v`、`--oref` 等。V8.1/V8.2/V9 Edit Model 与 V7 Omni Reference 独立校验，详见 [MJ 专项](midjourney.md)。
 
-Qwen 没有排除词但需要启用真实引导时，可显式使用 `negative_prompt: " "`（单个空格）；编译器原样保留，不虚构额外排除对象。Midjourney SD/V7 的比例上限是 14:1，V8 HD 上限 4:1，超出直接报错，不压缩画幅。
+Qwen 没有排除词但需要启用真实引导时，可显式使用 `negative_prompt: " "`（单个空格）；编译器原样保留，不虚构额外排除对象。Midjourney SD/V7 的比例上限是 14:1，V8.X/V9 HD 上限 4:1，超出直接报错，不压缩画幅。
 
 ## 编译与执行记录
 
